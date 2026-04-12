@@ -12,50 +12,58 @@ export const GRIMOIRE = [
 export const ENEMIES = [
   {
     id: 1, name: "Sigma Slime", hp: 100, icon: "💧", chap: "6.1",
-    lore: "Brags about knowing the exact population variance.",
-    theme: "from-blue-900 to-black",
+    lore: "A gelatinous blob that claims to know the exact population variance. It jiggles probabilistically.",
+    theme: "from-blue-100 to-slate-100",
+    taunts: ["I know the true σ!", "Your sample size is too small to hurt me!", "Jiggle jiggle, your p-value is a wiggle!"],
     drops: [{ id: "slime_residue", name: "Slime Residue", chance: 0.8, icon: "🦠" }]
   },
   {
     id: 2, name: "T-Rex of Samples", hp: 150, icon: "🦖", chap: "6.2",
-    lore: "Massive beast. Only provides sample standard deviation (s).",
-    theme: "from-green-900 to-black",
+    lore: "A massive beast with tiny arms. It can only grasp the sample standard deviation (s).",
+    theme: "from-emerald-100 to-slate-100",
+    taunts: ["Rawr! Use the T-table!", "I ate the population standard deviation!", "Small samples, big bites!"],
     drops: [{ id: "trex_fang", name: "T-Rex Fang", chance: 0.6, icon: "🦷" }]
   },
   {
     id: 3, name: "Percentage Phantom", hp: 200, icon: "👻", chap: "6.3",
-    lore: "Deals strictly in win rates and probabilities.",
-    theme: "from-purple-900 to-black",
+    lore: "A spectral entity that deals strictly in win rates and confidence intervals. Hard to pin down.",
+    theme: "from-purple-100 to-slate-100",
+    taunts: ["What's the margin of error on your life?", "95% sure you'll fail!", "Boo! Did I shift your proportion?"],
     drops: [{ id: "ectoplasm", name: "Ectoplasm", chance: 0.7, icon: "💨" }]
   },
   {
     id: 4, name: "Sigma Chad", hp: 250, icon: "🗿", chap: "7.2",
-    lore: "Claims his average is exactly 100. You hold the population σ.",
-    theme: "from-stone-800 to-black",
+    lore: "He claims his average bench is exactly 100. You hold the population σ that proves he's capping.",
+    theme: "from-slate-200 to-slate-100",
+    taunts: ["Do you even lift (the null hypothesis)?", "My mean is absolute!", "Bro, check the Z-score."],
     drops: [{ id: "chad_jawline", name: "Chad Jawline", chance: 0.5, icon: "🗿" }]
   },
   {
     id: 5, name: "Average Joe Enraged", hp: 300, icon: "🦍", chap: "7.3",
-    lore: "Joe claims his bench is 225. You only have sample stats (s).",
-    theme: "from-red-900 to-black",
+    lore: "Joe is mad because his sample mean didn't match the textbook. He only has sample stats now.",
+    theme: "from-red-100 to-slate-100",
+    taunts: ["I'm above average!", "Test my claim, I dare you!", "Unknown variance makes me ANGRY!"],
     drops: [{ id: "pre_workout", name: "Pre-Workout", chance: 0.6, icon: "💪" }]
   },
   {
     id: 6, name: "Gacha Whale", hp: 400, icon: "🐋", chap: "7.4",
-    lore: "Whale claims the 5-star drop rate is 1%. Test this claim.",
-    theme: "from-cyan-900 to-black",
+    lore: "Claims the 5-star drop rate is 1%. You suspect the rates are rigged. Test the proportion!",
+    theme: "from-cyan-100 to-slate-100",
+    taunts: ["I'll just buy more samples!", "Is it statistically significant yet?", "Look at my limited edition icon!"],
     drops: [{ id: "credit_card", name: "Credit Card", chance: 0.4, icon: "💳" }]
   },
   {
     id: 7, name: "Chi-Square Cultist", hp: 500, icon: "👁️", chap: "8.1",
-    lore: "Obsessed with observed vs expected frequencies.",
-    theme: "from-fuchsia-900 to-black",
+    lore: "Obsessed with observed vs expected frequencies. They want everything to fit the curve.",
+    theme: "from-fuchsia-100 to-slate-100",
+    taunts: ["You don't fit the distribution!", "Sum of squares, take their souls!", "The fit is NOT good!"],
     drops: [{ id: "cultist_robe", name: "Cultist Robe", chance: 0.5, icon: "🧥" }]
   },
   {
     id: 8, name: "Linear Leviathan", hp: 600, icon: "🐉", chap: "9.1",
-    lore: "A dragon made of scatterplots and lines of best fit.",
-    theme: "from-orange-900 to-black",
+    lore: "A dragon made of scatterplots. It tries to correlate your fear with your survival rate.",
+    theme: "from-orange-100 to-slate-100",
+    taunts: ["r = 1.0, you're dead!", "Watch me regress to the mean!", "The slope of your life is negative!"],
     drops: [{ id: "dragon_scale", name: "Dragon Scale", chance: 0.3, icon: "🐉" }]
   }
 ];
@@ -68,9 +76,9 @@ export const ABILITIES = [
 ];
 
 export const ITEMS = [
-  { id: 'hp_pot', name: 'G-Fuel Pack', cost: 50, type: 'consumable', desc: 'Heal 50 HP instantly. Tastes like artificial victory and heart palpitations.', icon: '🥤' },
-  { id: 'mp_pot', name: 'Blue Adderall', cost: 40, type: 'consumable', desc: 'Restore 30 MP instantly. Focus so hard you can see the matrix.', icon: '💊' },
-  { id: 'max_hp', name: 'Heart Container', cost: 150, type: 'upgrade', desc: '+50 Max HP. Because you keep failing the stat checks.', icon: '❤️' },
+  { id: 'hp_pot', name: 'Coffee of Focus', cost: 50, type: 'consumable', desc: 'Heal 50 HP. Smells like a 3 AM study session and regret.', icon: '☕' },
+  { id: 'mp_pot', name: 'Blue Adderall', cost: 40, type: 'consumable', desc: 'Restore 30 MP. Focus so hard you can see the matrix.', icon: '💊' },
+  { id: 'max_hp', name: 'Thick Textbook', cost: 150, type: 'upgrade', desc: '+50 Max HP. Use it as a shield against bad grades.', icon: '📘' },
   { id: 'max_mp', name: 'Brain Expansion', cost: 120, type: 'upgrade', desc: '+30 Max MP. Big brain energy requires more juice.', icon: '🧠' },
   { id: 'cheat', name: 'Step-by-Step Solver', cost: 200, type: 'consumable', desc: 'Reveal the exact formula trace. Basically cheating, but who cares?', icon: '📜' }
 ];
@@ -134,4 +142,3 @@ export const TALENTS = [
   { id: 'dmg_1', name: 'Strength I', desc: '+5 Base Damage', cost: 2, icon: '💪', type: 'stat', value: 5, target: 'baseDmg' },
   { id: 'gold_1', name: 'Greed I', desc: '+5% Gold Earned', cost: 3, icon: '🪙', type: 'passive', value: 5, target: 'goldBonus' },
 ];
-

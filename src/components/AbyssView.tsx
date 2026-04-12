@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
-export const AbyssView = ({ startAbyss, key }: { startAbyss: () => void, key?: string }) => {
+export const AbyssView = ({ startAbyss }: { startAbyss: () => void }) => {
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
 
   useEffect(() => {

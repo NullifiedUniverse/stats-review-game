@@ -490,8 +490,8 @@ export default function App() {
   };
 
   return (
-    <div className="w-full h-screen bg-[#050505] text-slate-200 font-sans flex flex-col selection:bg-pink-500 overflow-hidden relative z-10">
-      <div className="fixed inset-0 crt-lines opacity-30 pointer-events-none" />
+    <div className="w-full h-screen bg-slate-50 text-slate-900 font-sans flex flex-col selection:bg-indigo-500 overflow-hidden relative z-10">
+      {/* Remove crt-lines overlay and flash lines */}
       <div className={`fixed inset-0 pointer-events-none transition-colors duration-100 z-40 ${flash}`} />
 
       <ToastContainer toasts={toasts} />
@@ -523,10 +523,10 @@ export default function App() {
             <motion.div 
               initial={{ y: -50, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              className="bg-slate-950/80 backdrop-blur-xl p-3 md:p-4 rounded-2xl border border-slate-800/50 shadow-[0_8px_32px_rgba(0,0,0,0.5)] pointer-events-auto w-full md:w-auto text-center md:text-left"
+              className="glass-panel p-3 md:p-4 rounded-2xl shadow-xl pointer-events-auto w-full md:w-auto text-center md:text-left"
             >
-              <h1 className="text-xl md:text-3xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-violet-500 uppercase tracking-tighter drop-shadow-[0_0_10px_rgba(236,72,153,0.5)]">
-                Stat Slayer <span className="text-[10px] md:text-xs text-slate-500 not-italic tracking-normal align-top">v3.0</span>
+              <h1 className="text-xl md:text-3xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-violet-500 uppercase tracking-tighter drop-shadow-[0_0_10px_rgba(99,102,241,0.3)]">
+                Stat Slayer <span className="text-[10px] md:text-xs text-slate-400 not-italic tracking-normal align-top">v3.0</span>
               </h1>
             </motion.div>
             
@@ -535,15 +535,15 @@ export default function App() {
               animate={{ y: 0, opacity: 1 }}
               className="flex flex-col gap-2 pointer-events-auto w-full md:w-auto"
             >
-              <div className="bg-slate-950/80 backdrop-blur-xl px-4 py-3 rounded-2xl border border-slate-800/50 shadow-[0_8px_32px_rgba(0,0,0,0.5)] flex flex-wrap justify-center md:justify-end items-center gap-4 md:gap-6">
+              <div className="glass-panel px-4 py-3 rounded-2xl shadow-xl flex flex-wrap justify-center md:justify-end items-center gap-4 md:gap-6">
                 <div className="flex flex-col gap-1 w-24 md:w-32">
-                  <div className="flex justify-between text-[10px] font-black text-green-400 uppercase tracking-widest">
+                  <div className="flex justify-between text-[10px] font-black text-emerald-600 uppercase tracking-widest">
                     <span>HP</span>
                     <span>{player.hp}/{player.maxHp}</span>
                   </div>
-                  <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden border border-slate-100">
                     <motion.div 
-                      className="h-full bg-gradient-to-r from-green-600 to-green-400 shadow-[0_0_10px_rgba(74,222,128,0.5)]" 
+                      className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.3)]" 
                       initial={{ width: '100%' }}
                       animate={{ width: `${(player.hp/player.maxHp)*100}%` }}
                       transition={{ type: 'spring', bounce: 0.2 }}
@@ -551,13 +551,13 @@ export default function App() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-1 w-24 md:w-32">
-                  <div className="flex justify-between text-[10px] font-black text-blue-400 uppercase tracking-widest">
+                  <div className="flex justify-between text-[10px] font-black text-indigo-600 uppercase tracking-widest">
                     <span>MP</span>
                     <span>{player.mp}/{player.maxMp}</span>
                   </div>
-                  <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden border border-slate-100">
                     <motion.div 
-                      className="h-full bg-gradient-to-r from-blue-600 to-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.5)]" 
+                      className="h-full bg-gradient-to-r from-indigo-600 to-indigo-400 shadow-[0_0_10px_rgba(99,102,241,0.3)]" 
                       initial={{ width: '100%' }}
                       animate={{ width: `${(player.mp/player.maxMp)*100}%` }}
                       transition={{ type: 'spring', bounce: 0.2 }}
@@ -566,11 +566,11 @@ export default function App() {
                 </div>
                 <motion.div 
                   key={player.gold}
-                  initial={{ scale: 1.2, color: '#fff' }}
-                  animate={{ scale: 1, color: '#facc15' }}
-                  className="bg-yellow-500/10 px-4 py-2 rounded-xl border border-yellow-500/30 text-yellow-400 font-black flex items-center gap-2 shadow-[0_0_15px_rgba(234,179,8,0.2)]"
+                  initial={{ scale: 1.2, color: '#facc15' }}
+                  animate={{ scale: 1, color: '#ca8a04' }}
+                  className="bg-yellow-500/10 px-4 py-2 rounded-xl border border-yellow-500/30 text-yellow-600 font-black flex items-center gap-2"
                 >
-                  <span className="drop-shadow-[0_0_5px_rgba(234,179,8,0.8)]">💰</span>
+                  <span className="drop-shadow-[0_0_5px_rgba(234,179,8,0.5)]">💰</span>
                   <span>{player.gold}</span>
                 </motion.div>
               </div>
@@ -578,18 +578,18 @@ export default function App() {
           </header>
         )}
 
-        {/* NAVIGATION */}
+        {/* NAVIGATION - Orbital Menu */}
         {view !== 'battle' && view !== 'dead' && view !== 'abyss_battle' && view !== 'raid_battle' && (
-          <nav className="flex bg-slate-950/80 backdrop-blur-md border-b border-slate-800/50 shrink-0 z-40 relative shadow-xl overflow-x-auto pt-32 md:pt-24 px-4 gap-2 scrollbar-hide">
+          <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 glass-panel-dark rounded-full px-6 py-3 flex gap-2 shadow-2xl z-50 overflow-x-auto max-w-[90vw] scrollbar-hide border border-slate-700/50">
             {['menu', 'abyss', 'raid', 'grimoire', 'shop', 'inventory', 'forge', 'achievements', 'talents', 'settings'].map((tab) => (
               <button 
                 key={tab}
                 onClick={() => setView(tab as any)} 
-                className={`px-6 py-3 rounded-t-xl font-black uppercase text-xs tracking-widest transition-all relative whitespace-nowrap
-                  ${view === tab ? 'text-white bg-slate-900 border-t border-x border-slate-700/50' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-900/50'}`}
+                className={`px-4 py-2 rounded-full font-bold uppercase text-xs tracking-widest transition-all relative whitespace-nowrap
+                  ${view === tab ? 'text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/10'}`}
               >
                 {view === tab && (
-                  <motion.div layoutId="nav-indicator" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-pink-500 to-violet-500 rounded-t-xl" />
+                  <motion.div layoutId="nav-pill" className="absolute inset-0 bg-indigo-500 rounded-full -z-10 shadow-[0_0_15px_rgba(99,102,241,0.5)]" />
                 )}
                 <span className="relative z-10">{tab === 'menu' ? 'Hunts' : tab}</span>
               </button>
@@ -598,17 +598,17 @@ export default function App() {
         )}
 
         {/* MAIN CONTENT */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 pt-24 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#0a0a0a] to-black relative">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 pt-24 bg-gradient-to-br from-slate-100 via-white to-slate-200 relative">
           <AnimatePresence mode="wait">
-            {view === 'menu' && <MenuView key="menu" startFight={startFight} playerStats={player.stats} />}
+            {view === 'menu' && <MenuView startFight={startFight} playerStats={player.stats} />}
             {view === 'grimoire' && <GrimoireView key="grimoire" />}
-            {view === 'shop' && <ShopView key="shop" player={player} buyItem={buyItem} />}
+            {view === 'shop' && <ShopView player={player} buyItem={buyItem} />}
             {view === 'inventory' && <InventoryView key="inventory" player={player} useItem={useItem} />}
             {view === 'forge' && <ForgeView key="forge" player={player} craftItem={craftItem} />}
             {view === 'achievements' && <AchievementsView key="achievements" player={player} />}
             {view === 'talents' && <TalentTreeView key="talents" player={player} unlockTalent={unlockTalent} />}
             {view === 'settings' && <SettingsView key="settings" player={player} setPlayer={savePlayerState} userId={userId} login={login} logout={logout} />}
-            {view === 'abyss' && <AbyssView key="abyss" startAbyss={() => setView('abyss_battle')} />}
+            {view === 'abyss' && <AbyssView startAbyss={() => setView('abyss_battle')} />}
             {view === 'abyss_battle' && (
               <motion.div key="abyss_battle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
                 <AbyssBattleView 

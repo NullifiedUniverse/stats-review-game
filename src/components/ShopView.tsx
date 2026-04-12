@@ -18,7 +18,6 @@ export const ShopView = ({
 }: { 
   player: PlayerState; 
   buyItem: (item: any) => void;
-  key?: string;
 }) => {
   const [purchasedItemId, setPurchasedItemId] = useState<string | null>(null);
 
@@ -35,169 +34,120 @@ export const ShopView = ({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="max-w-2xl mx-auto space-y-8 pb-8"
+      className="max-w-4xl mx-auto space-y-12 pb-32"
     >
-      <div className="text-center">
-        <h2 className="text-3xl font-black text-white uppercase tracking-widest mb-2">Black Market</h2>
-        <motion.p 
+      <div className="text-center space-y-4">
+        <h2 className="text-4xl font-black text-slate-800 uppercase tracking-widest">Black Market</h2>
+        <motion.div 
           key={player.gold}
-          initial={{ scale: 1.2, color: '#fff' }}
-          animate={{ scale: 1, color: '#facc15' }}
-          className="text-yellow-400 font-mono font-bold bg-yellow-900/30 inline-block px-4 py-1 rounded-full border border-yellow-700/50"
+          initial={{ scale: 1.1 }}
+          animate={{ scale: 1 }}
+          className="inline-flex items-center gap-3 bg-yellow-50 border border-yellow-200 px-6 py-2 rounded-full shadow-sm"
         >
-          Balance: {player.gold}G
-        </motion.p>
+          <span className="text-2xl">💰</span>
+          <span className="text-yellow-700 font-black text-xl font-mono">{player.gold}G</span>
+        </motion.div>
       </div>
 
-      <div className="space-y-6">
-        <div>
-          <h3 className="text-lg font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">Consumables & Upgrades</h3>
-          <motion.div 
-            initial="hidden"
-            animate="visible"
-            variants={{
-              hidden: { opacity: 0 },
-              visible: {
-                opacity: 1,
-                transition: { staggerChildren: 0.1 }
-              }
-            }}
-            className="grid gap-4"
-          >
+      <div className="grid md:grid-cols-2 gap-12">
+        {/* Consumables */}
+        <section>
+          <h3 className="text-lg font-bold text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2 px-2">
+            <span className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-500">🎒</span>
+            Supplies
+          </h3>
+          <div className="grid gap-4">
             {ITEMS.map((item) => (
-              <motion.div 
-                variants={{
-                  hidden: { opacity: 0, x: -20 },
-                  visible: { opacity: 1, x: 0 }
-                }}
-                key={item.id} 
-                className="bg-slate-900 p-4 border border-slate-700 rounded-xl flex justify-between items-center hover:border-slate-500 transition-colors relative overflow-hidden"
-              >
-                <div className="flex items-center gap-4 relative z-10">
-                  <div className="text-3xl bg-black/50 p-2 rounded-lg border border-slate-800">{item.icon}</div>
-                  <div>
-                    <div className="font-bold text-white text-lg">{item.name}</div>
-                    <div className="text-sm text-slate-400">{item.desc}</div>
-                  </div>
-                </div>
-                <div className="relative z-10">
-                  <motion.button 
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => handleBuy(item)} 
-                    disabled={player.gold < item.cost}
-                    className={`font-black px-6 py-3 rounded-lg transition-colors shadow-lg relative ${
-                      player.gold >= item.cost 
-                        ? 'bg-yellow-500 hover:bg-yellow-400 text-black' 
-                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                    }`}
-                  >
-                    {item.cost}G
-                    <AnimatePresence>
-                      {purchasedItemId === item.id && (
-                        <motion.div
-                          initial={{ opacity: 1, y: 0, scale: 0.5 }}
-                          animate={{ opacity: 0, y: -50, scale: 1.5 }}
-                          exit={{ opacity: 0 }}
-                          className="absolute inset-0 flex items-center justify-center pointer-events-none text-2xl"
-                        >
-                          ✨
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </motion.button>
-                </div>
-                {purchasedItemId === item.id && (
-                  <motion.div 
-                    initial={{ scale: 0, opacity: 0.5 }}
-                    animate={{ scale: 2, opacity: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="absolute inset-0 bg-yellow-500/20 rounded-xl pointer-events-none"
-                  />
-                )}
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-
-        <div>
-          <h3 className="text-lg font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-800 pb-2">Abilities</h3>
-          <motion.div 
-            initial="hidden"
-            animate="visible"
-            variants={{
-              hidden: { opacity: 0 },
-              visible: {
-                opacity: 1,
-                transition: { staggerChildren: 0.1 }
-              }
-            }}
-            className="grid gap-4"
-          >
-            {ABILITIES.filter(a => a.id !== 'heal').map((abi) => {
-              const owned = player.abilities.includes(abi.id);
-              const cost = abi.id === 'summon' ? 500 : abi.id === 'parry' ? 300 : 150; // Arbitrary costs for skills
-              
-              return (
-                <motion.div 
-                  variants={{
-                    hidden: { opacity: 0, x: 20 },
-                    visible: { opacity: 1, x: 0 }
-                  }}
-                  key={abi.id} 
-                  className={`p-4 border rounded-xl flex justify-between items-center transition-colors relative overflow-hidden ${owned ? 'bg-slate-800/50 border-slate-700 opacity-70' : 'bg-slate-900 border-pink-900/50 hover:border-pink-500'}`}
+              <div key={item.id} className="perspective-1000 h-32 w-full cursor-pointer group">
+                <motion.div
+                  className="w-full h-full relative transform-style-3d transition-transform duration-500 group-hover:rotate-y-180"
                 >
-                  <div className="flex items-center gap-4 relative z-10">
-                    <div className="text-3xl bg-black/50 p-2 rounded-lg border border-slate-800">{abi.icon}</div>
-                    <div>
-                      <div className="font-bold text-pink-400 text-lg">{abi.name}</div>
-                      <div className="text-sm text-slate-400">{abi.desc} (Costs {abi.cost} MP)</div>
+                  {/* Front */}
+                  <div className="absolute inset-0 backface-hidden glass-panel p-4 rounded-2xl flex items-center gap-4 border-slate-200 shadow-sm group-hover:shadow-md transition-shadow">
+                    <div className="text-5xl drop-shadow-sm">{item.icon}</div>
+                    <div className="flex-1">
+                      <div className="font-bold text-slate-800 text-lg">{item.name}</div>
+                      <div className="text-indigo-600 font-black font-mono">{item.cost}G</div>
+                    </div>
+                    <div className="text-slate-300 group-hover:text-indigo-300 transition-colors">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                     </div>
                   </div>
-                  <div className="relative z-10">
-                    {owned ? (
-                      <span className="text-slate-500 font-bold px-4">OWNED</span>
-                    ) : (
-                      <motion.button 
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => handleBuy({ ...abi, type: 'ability', cost })} 
-                        disabled={player.gold < cost}
-                        className={`font-black px-6 py-3 rounded-lg transition-colors shadow-lg relative ${
-                          player.gold >= cost 
-                            ? 'bg-pink-600 hover:bg-pink-500 text-white' 
-                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                        }`}
-                      >
-                        {cost}G
-                        <AnimatePresence>
-                          {purchasedItemId === abi.id && (
-                            <motion.div
-                              initial={{ opacity: 1, y: 0, scale: 0.5 }}
-                              animate={{ opacity: 0, y: -50, scale: 1.5 }}
-                              exit={{ opacity: 0 }}
-                              className="absolute inset-0 flex items-center justify-center pointer-events-none text-2xl"
-                            >
-                              ✨
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </motion.button>
-                    )}
+
+                  {/* Back */}
+                  <div className="absolute inset-0 backface-hidden rotate-y-180 glass-panel-dark p-4 rounded-2xl flex flex-col justify-center items-center text-center border-indigo-500/30">
+                    <p className="text-xs text-slate-200 mb-3 font-medium px-2">{item.desc}</p>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); handleBuy(item); }} 
+                      disabled={player.gold < item.cost}
+                      className={`w-full py-2 rounded-xl font-black uppercase tracking-widest text-xs transition-all
+                        ${player.gold >= item.cost 
+                          ? 'bg-indigo-500 hover:bg-indigo-400 text-white shadow-lg shadow-indigo-500/20' 
+                          : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
+                    >
+                      {purchasedItemId === item.id ? "Success!" : `Buy ${item.cost}G`}
+                    </button>
                   </div>
-                  {purchasedItemId === abi.id && (
-                    <motion.div 
-                      initial={{ scale: 0, opacity: 0.5 }}
-                      animate={{ scale: 2, opacity: 0 }}
-                      transition={{ duration: 0.5 }}
-                      className="absolute inset-0 bg-pink-500/20 rounded-xl pointer-events-none"
-                    />
-                  )}
                 </motion.div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Abilities */}
+        <section>
+          <h3 className="text-lg font-bold text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2 px-2">
+            <span className="w-8 h-8 rounded-lg bg-pink-50 flex items-center justify-center text-pink-500">✨</span>
+            Techniques
+          </h3>
+          <div className="grid gap-4">
+            {ABILITIES.filter(a => a.id !== 'heal').map((abi) => {
+              const owned = player.abilities.includes(abi.id);
+              const cost = abi.id === 'summon' ? 500 : abi.id === 'parry' ? 300 : 150;
+              
+              return (
+                <div key={abi.id} className={`perspective-1000 h-32 w-full cursor-pointer group ${owned ? 'pointer-events-none opacity-60' : ''}`}>
+                  <motion.div
+                    className="w-full h-full relative transform-style-3d transition-transform duration-500 group-hover:rotate-y-180"
+                  >
+                    {/* Front */}
+                    <div className="absolute inset-0 backface-hidden glass-panel p-4 rounded-2xl flex items-center gap-4 border-slate-200 shadow-sm">
+                      <div className="text-5xl drop-shadow-sm">{abi.icon}</div>
+                      <div className="flex-1">
+                        <div className="font-bold text-slate-800 text-lg">{abi.name}</div>
+                        {owned ? (
+                          <span className="text-emerald-600 font-bold text-xs uppercase tracking-widest">Mastered</span>
+                        ) : (
+                          <div className="text-pink-600 font-black font-mono">{cost}G</div>
+                        )}
+                      </div>
+                      {!owned && (
+                        <div className="text-slate-300 group-hover:text-pink-300 transition-colors">
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Back */}
+                    <div className="absolute inset-0 backface-hidden rotate-y-180 glass-panel-dark p-4 rounded-2xl flex flex-col justify-center items-center text-center border-pink-500/30">
+                      <p className="text-xs text-slate-200 mb-3 font-medium px-2">{abi.desc} <br/><span className="text-pink-400 font-mono">Cost: {abi.cost}MP</span></p>
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); handleBuy({ ...abi, type: 'ability', cost }); }} 
+                        disabled={player.gold < cost}
+                        className={`w-full py-2 rounded-xl font-black uppercase tracking-widest text-xs transition-all
+                          ${player.gold >= cost 
+                            ? 'bg-pink-600 hover:bg-pink-500 text-white shadow-lg shadow-pink-500/20' 
+                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
+                      >
+                        {purchasedItemId === abi.id ? "Learned!" : `Unlock ${cost}G`}
+                      </button>
+                    </div>
+                  </motion.div>
+                </div>
               );
             })}
-          </motion.div>
-        </div>
+          </div>
+        </section>
       </div>
     </motion.div>
   );
