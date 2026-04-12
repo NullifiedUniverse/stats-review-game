@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ENEMIES, ABILITIES } from '../data/content';
+import { ENEMIES, ABILITIES, FAMILIARS } from '../data/content';
 import { Question } from '../lib/mathGen';
 
 type BattleProps = {
@@ -46,6 +46,13 @@ export const BattleView = ({
   const [tauntMsg, setTauntMsg] = useState<string | null>(null);
   const sparkIdRef = useRef(0);
   const [isShattering, setIsShattering] = useState(false);
+  const [isPhaseTwo, setIsPhaseTwo] = useState(false);
+
+  useEffect(() => {
+    if (enemyHp <= maxEnemyHp / 2 && enemyHp > 0 && !isPhaseTwo) {
+      setIsPhaseTwo(true);
+    }
+  }, [enemyHp, maxEnemyHp, isPhaseTwo]);
 
   useEffect(() => {
     if (enemyHp <= 0 && !isShattering) {
@@ -59,7 +66,7 @@ export const BattleView = ({
   }, [question, enrageTime]);
 
   useEffect(() => {
-    if (modal !== 'none') return; // Pause timer when modal is open
+    if (modal !== 'none' || player.settings?.tutorMode) return; // Pause timer when modal is open or tutor mode is on
 
     const drainRate = player.stance === 'Defensive' ? 0.05 : 0.1;
 
@@ -75,6 +82,26 @@ export const BattleView = ({
 
     return () => clearInterval(timer);
   }, [question, enrageTime, modal, player.stance]);
+
+  useEffect(() => {
+    if (modal !== 'none' || enemyHp <= 0) return;
+
+    const interval = setInterval(() => {
+      // Familiar Passives
+      if (player.familiars && player.familiars.includes('spirit_x')) {
+        if (Math.random() > 0.7) {
+          // Note: BattleView doesn't have showToast, I'll need to pass it or just skip toast
+          // Wait, handleStrike is passed from App.tsx which has showToast.
+          handleStrike({ right: true, dmg: 20 }, -1, 0); 
+        }
+      }
+      if (player.familiars && player.familiars.includes('spirit_y')) {
+        setPlayer(p => ({ ...p, hp: Math.min(p.maxHp, p.hp + 2) }));
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [player.familiars, modal, enemyHp, handleStrike, setPlayer]);
 
 
   // Taunt interval
@@ -186,6 +213,19 @@ export const BattleView = ({
   return (
     <div className="flex flex-col h-full w-full relative rounded-2xl overflow-hidden bg-gradient-to-b from-slate-50 to-slate-200 shadow-inner">
       
+      {/* Dynamic Weather Overlay */}
+      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+        {boss.element === 'Water' && (
+          <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/pinstriped-suit.png')] animate-[slide_2s_linear_infinite]" />
+        )}
+        {boss.element === 'Fire' && (
+          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_50%_120%,#f97316,transparent_50%)] animate-pulse" />
+        )}
+        {boss.element === 'Earth' && (
+          <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/dust.png')] opacity-30" />
+        )}
+      </div>
+
       {/* Background Decor */}
       <div className="absolute inset-0 opacity-5 pointer-events-none select-none overflow-hidden">
         <div className="absolute -top-20 -left-20 text-[20rem] font-black rotate-12">Σ</div>
@@ -293,7 +333,26 @@ export const BattleView = ({
         </div>
 
         {/* Player Dialog Area (Bottom/Right Flex) */}
-        <div className="w-full md:w-1/2 flex flex-col justify-end h-full z-30 mt-4 md:mt-0">
+        <div className="w-full md:w-1/2 flex flex-col justify-end h-full z-30 mt-4 md:mt-0 relative">
+          
+          {/* Familiars Overlay */}
+          <div className="absolute -top-12 left-0 flex gap-4">
+            {player.familiars?.map((id: string) => {
+              const fam = FAMILIARS.find(f => f.id === id);
+              return (
+                <motion.div 
+                  key={id}
+                  animate={{ y: [0, -10, 0] }}
+                  transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+                  className="text-3xl drop-shadow-md cursor-help"
+                  title={fam?.name}
+                >
+                  {fam?.icon}
+                </motion.div>
+              );
+            })}
+          </div>
+
           <div className="glass-panel-dark p-4 md:p-6 rounded-3xl shadow-xl relative border border-white/20 w-full max-w-lg mx-auto">
             <button 
               onClick={() => setShowScratchpad(!showScratchpad)}
@@ -358,8 +417,8 @@ export const BattleView = ({
               })}
             </div>
 
-            <p className="text-base md:text-lg font-medium text-white leading-relaxed mb-6 drop-shadow-sm">
-              {question.q}
+            <p className="text-base md:text-lg font-medium text-white leading-relaxed mb-6 drop-shadow-sm italic text-balance">
+              "{question.q}"
             </p>
             
             {/* Answers - Two Column Grid */}

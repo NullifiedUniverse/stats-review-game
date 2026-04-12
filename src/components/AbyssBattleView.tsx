@@ -33,43 +33,21 @@ export const AbyssBattleView = ({
   const [choosingRelic, setChoosingRelic] = useState(false);
   const [relicOptions, setRelicOptions] = useState<any[]>([]);
   
-  const baseEnrageTime = 10;
-  const enrageTime = baseEnrageTime + (relics.includes('relic_2') ? 3 : 0);
-  
-  const [timeLeft, setTimeLeft] = useState(enrageTime);
   const startTimeRef = useRef(Date.now());
-  const [hitAnim, setHitAnim] = useState<'none' | 'slash' | 'smash' | 'miss'>('none');
 
   // Generate enemy based on depth
   const generateEnemy = (currentDepth: number) => {
     const hp = 100 + (currentDepth * 50);
     setMaxEnemyHp(hp);
     setEnemyHp(hp);
-    const chap = currentDepth % 2 === 0 ? "7.2" : "6.1"; // Alternate chapters for abyss
+    const chap = currentDepth % 2 === 0 ? "7.2" : "6.1"; 
     setQuestion(generateQuestion(chap));
-    setTimeLeft(enrageTime);
     startTimeRef.current = Date.now();
   };
 
   useEffect(() => {
     generateEnemy(depth);
   }, [depth]);
-
-  useEffect(() => {
-    if (modal !== 'none' || choosingRelic) return;
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 0.1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 0.1;
-      });
-    }, 100);
-
-    return () => clearInterval(timer);
-  }, [question, enrageTime, modal, choosingRelic]);
 
   const handleStrike = (opt: any, idx: number, timeTaken: number) => {
     if (!question) return;
@@ -103,11 +81,9 @@ export const AbyssBattleView = ({
       }
       
       if (enemyHp - finalDmg <= 0) {
-        // Enemy Defeated
         playSound('buy');
         
         if (depth % 3 === 0) {
-          // Offer relic every 3 depths
           const shuffled = [...RELICS].sort(() => 0.5 - Math.random());
           setRelicOptions(shuffled.slice(0, 3));
           setChoosingRelic(true);
@@ -122,12 +98,12 @@ export const AbyssBattleView = ({
         }, 500);
       }
     } else {
-      // Miss
       setCombo(0);
       playSound('error');
       vibrate(200);
       
-      const dmg = 20 + (depth * 10);
+      // Increased miss damage in Abyss (No timer means precision is key)
+      const dmg = 30 + (depth * 15);
       setPlayer((p: any) => {
         const newHp = Math.max(0, p.hp - dmg);
         if (newHp <= 0) {
@@ -175,26 +151,37 @@ export const AbyssBattleView = ({
     );
   }
 
-  if (!question) return null;
-
   return (
-    <div className="flex flex-col h-full relative rounded-2xl overflow-hidden bg-gradient-to-b from-purple-900 to-black">
-      {/* HUD */}
-      <div className="bg-slate-900/90 backdrop-blur border border-purple-900/50 p-4 rounded-2xl flex items-center justify-between shadow-2xl shrink-0 z-20 m-2">
+    <div className="flex flex-col h-full w-full relative rounded-2xl overflow-hidden bg-gradient-to-b from-indigo-950 to-slate-900 shadow-inner">
+      
+      {/* Background Decor */}
+      <div className="absolute inset-0 opacity-10 pointer-events-none select-none overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[40rem] font-black text-indigo-500/20 rotate-12">∞</div>
+      </div>
+
+      {/* Abyss HUD */}
+      <div className="glass-panel-dark p-4 rounded-2xl flex items-center justify-between shadow-2xl shrink-0 z-20 m-4 border border-white/10">
         <div>
-          <h3 className="font-black text-purple-400 uppercase tracking-widest text-lg">Abyss Entity</h3>
-          <div className="text-xs text-slate-400 font-mono mt-1">Depth: {depth}</div>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex gap-2">
-            <button onClick={() => setModal('inventory')} className="bg-slate-800 hover:bg-slate-700 p-2 rounded-lg text-xl" title="Inventory">🎒</button>
-            <button onClick={() => setModal('pause')} className="bg-slate-800 hover:bg-slate-700 p-2 rounded-lg text-xl" title="Pause">⏸️</button>
+          <h3 className="font-black text-indigo-400 uppercase tracking-tight text-xl italic">Recursive Entity</h3>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full font-black uppercase tracking-widest border border-indigo-500/30">Depth {depth}</span>
+            <span className="text-[10px] text-slate-400 font-mono uppercase font-bold tracking-tighter">Theoretical Limit: Infinite</span>
           </div>
-          <div className="text-right w-full max-w-[150px]">
-            <div className="text-purple-400 font-mono text-sm mb-1 font-bold">{Math.ceil(enemyHp)} / {maxEnemyHp} HP</div>
-            <div className="h-3 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800 relative">
+        </div>
+        
+        <div className="flex items-center gap-4">
+          <div className="flex gap-1">
+            <button onClick={() => setModal('inventory')} className="w-10 h-10 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-full border border-white/10 transition-colors text-xl" title="Inventory">🎒</button>
+            <button onClick={() => setModal('pause')} className="w-10 h-10 flex items-center justify-center bg-white/5 hover:bg-white/10 rounded-full border border-white/10 transition-colors text-xl" title="Pause">⏸️</button>
+          </div>
+          <div className="w-48">
+            <div className="flex justify-between text-[10px] font-black text-indigo-300 uppercase tracking-widest mb-1 px-1">
+              <span>Entropy</span>
+              <span>{Math.ceil(enemyHp)} HP</span>
+            </div>
+            <div className="h-3 w-full bg-black/40 rounded-full overflow-hidden border border-white/5 relative">
               <motion.div 
-                className="absolute top-0 left-0 h-full bg-gradient-to-r from-purple-600 to-purple-400" 
+                className="absolute top-0 left-0 h-full bg-gradient-to-r from-indigo-600 to-purple-500" 
                 initial={{ width: '100%' }}
                 animate={{ width: `${Math.max(0, (enemyHp/maxEnemyHp)*100)}%` }}
                 transition={{ type: 'spring', bounce: 0.2 }}
@@ -204,49 +191,45 @@ export const AbyssBattleView = ({
         </div>
       </div>
 
-      {/* Enrage Timer */}
-      <div className="mt-2 px-6 shrink-0 z-20">
-        <div className="flex justify-between text-[10px] font-mono font-bold text-slate-500 mb-1 uppercase">
-          <span>Enrage Timer</span>
-          <span className={timeLeft < 3 ? 'text-red-500 animate-pulse' : ''}>{timeLeft.toFixed(1)}s</span>
-        </div>
-        <div className="h-1 w-full bg-slate-900 rounded-full overflow-hidden">
-          <div 
-            className={`h-full transition-all duration-100 ${timeLeft < 3 ? 'bg-red-500' : 'bg-purple-500'}`}
-            style={{ width: `${(timeLeft / enrageTime) * 100}%` }}
-          />
-        </div>
-      </div>
-
       {/* Arena */}
-      <div className="flex-1 flex flex-col justify-center items-center text-center p-4 min-h-[250px] relative z-10">
-        <motion.div 
-          animate={{ y: [0, -10, 0], scale: timeLeft < 3 ? [1, 1.1, 1] : 1 }}
-          transition={{ y: { repeat: Infinity, duration: 2, ease: "easeInOut" }, scale: { repeat: Infinity, duration: 0.5 } }}
-          className="text-8xl mb-8 drop-shadow-[0_0_30px_rgba(168,85,247,0.4)] relative"
-        >
-          👁️‍🗨️
-        </motion.div>
-
-        <div className="bg-slate-900/80 backdrop-blur-md border border-slate-700 p-6 rounded-2xl max-w-2xl shadow-2xl w-full relative">
-          <p className="text-lg md:text-xl font-bold text-white leading-relaxed">{question.q}</p>
-        </div>
-      </div>
-
-      {/* Answers */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0 pb-4 z-20 px-4">
-        {question.opts.map((opt, i) => (
-          <motion.button 
-            key={i} 
-            whileHover={{ scale: 1.02, y: -2 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => handleStrike(opt, i, (Date.now() - startTimeRef.current) / 1000)}
-            className="bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 hover:border-purple-500 p-5 rounded-xl font-mono text-sm transition-colors shadow-lg group relative overflow-hidden"
+      <div className="flex-1 flex flex-col items-center justify-center relative z-10 p-8">
+        
+        {/* Enemy Area */}
+        <div className="flex flex-col items-center justify-center mb-12">
+           <motion.div 
+            animate={{ y: [0, -20, 0], rotate: [0, 5, -5, 0] }}
+            transition={{ y: { repeat: Infinity, duration: 4, ease: "easeInOut" } }}
+            className="text-9xl relative z-20 drop-shadow-[0_0_50px_rgba(99,102,241,0.4)]"
           >
-            <div className="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-            <span className="text-white font-bold block relative z-10">{opt.text}</span>
-          </motion.button>
-        ))}
+            👁️‍🗨️
+          </motion.div>
+          <div className="battle-platform bg-indigo-500/10 mt-8" />
+        </div>
+
+        {/* Player Dialog Area */}
+        <div className="w-full max-w-2xl">
+          <div className="glass-panel-dark p-8 rounded-[2.5rem] shadow-2xl relative border border-white/10">
+            <p className="text-xl md:text-2xl font-bold text-white leading-relaxed mb-8 text-center drop-shadow-sm italic">
+              "{question.q}"
+            </p>
+            
+            {/* Answers */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {question.opts.map((opt, i) => (
+                <motion.button 
+                  key={i} 
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleStrike(opt, i, (Date.now() - startTimeRef.current) / 1000)}
+                  className="bg-white/10 hover:bg-indigo-500 text-white border-2 border-white/5 hover:border-indigo-400 p-5 rounded-2xl font-bold text-sm transition-all shadow-lg text-center relative overflow-hidden group"
+                >
+                  <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <span className="relative z-10">{opt.text}</span>
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

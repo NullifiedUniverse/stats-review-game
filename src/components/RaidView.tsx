@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { db, auth } from '../lib/firebase';
 import { collection, query, where, onSnapshot, doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
-export const RaidView = ({ startRaid, userId, key }: { startRaid: (raidId: string) => void, userId: string | null, key?: string }) => {
+export const RaidView = ({ startRaid, userId }: { startRaid: (raidId: string) => void, userId: string | null }) => {
   const [raids, setRaids] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -34,7 +34,7 @@ export const RaidView = ({ startRaid, userId, key }: { startRaid: (raidId: strin
       status: 'waiting',
       players: [{
         uid: userId,
-        displayName: auth.currentUser?.displayName || 'Player 1',
+        displayName: auth.currentUser?.displayName || 'Scholar 1',
         hp: 100,
         maxHp: 100
       }],
@@ -56,7 +56,6 @@ export const RaidView = ({ startRaid, userId, key }: { startRaid: (raidId: strin
   const joinRaid = async (raid: any) => {
     if (!userId) return;
     if (raid.players.find((p: any) => p.uid === userId)) {
-      // Already in raid
       startRaid(raid.id);
       return;
     }
@@ -67,7 +66,7 @@ export const RaidView = ({ startRaid, userId, key }: { startRaid: (raidId: strin
       await updateDoc(doc(db, 'raids', raid.id), {
         players: [...raid.players, {
           uid: userId,
-          displayName: auth.currentUser?.displayName || 'Player 2',
+          displayName: auth.currentUser?.displayName || 'Scholar 2',
           hp: 100,
           maxHp: 100
         }],
@@ -82,9 +81,10 @@ export const RaidView = ({ startRaid, userId, key }: { startRaid: (raidId: strin
 
   if (!userId) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-center space-y-4 p-4">
-        <h2 className="text-3xl font-black text-red-500 uppercase tracking-widest">Co-op Raids</h2>
-        <p className="text-slate-400">You must log in via Settings to access multiplayer features.</p>
+      <div className="flex flex-col items-center justify-center h-full text-center space-y-6 p-8">
+        <div className="text-6xl">👥</div>
+        <h2 className="text-4xl font-black text-slate-800 uppercase tracking-widest">Collaborative Research</h2>
+        <p className="text-slate-500 font-medium max-w-md">You must establish a cloud uplink in Settings to participate in peer-reviewed raids.</p>
       </div>
     );
   }
@@ -94,43 +94,55 @@ export const RaidView = ({ startRaid, userId, key }: { startRaid: (raidId: strin
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="max-w-4xl mx-auto space-y-8 pb-8"
+      className="max-w-5xl mx-auto space-y-12 pb-32 pt-8"
     >
       <div className="text-center space-y-4">
-        <h2 className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-red-400 to-red-900 uppercase tracking-widest drop-shadow-[0_0_15px_rgba(220,38,38,0.5)]">
-          Co-op Raids
+        <h2 className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-red-600 to-red-900 uppercase tracking-widest drop-shadow-sm">
+          Co-op Peer Review
         </h2>
-        <p className="text-red-300 max-w-2xl mx-auto text-lg">
-          Team up with another Slayer to defeat massive bosses. Shared HP, synchronized combos.
+        <p className="text-slate-500 max-w-2xl mx-auto text-lg font-medium">
+          Team up with another Scholar to tackle massive anomalous subjects. Shared HP, synchronized synergy.
         </p>
       </div>
 
       <div className="flex justify-center">
-        <button 
+        <motion.button 
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
           onClick={createRaid}
-          className="bg-red-900 hover:bg-red-800 border-2 border-red-500 text-white font-black text-xl py-4 px-8 rounded-2xl uppercase tracking-widest shadow-[0_0_30px_rgba(220,38,38,0.4)] transition-all hover:scale-105"
+          className="bg-red-600 hover:bg-red-500 text-white font-black text-xl py-5 px-12 rounded-3xl uppercase tracking-widest shadow-xl shadow-red-100 transition-all border-b-4 border-red-800 active:border-b-0 active:translate-y-1"
         >
-          Create Raid Lobby
-        </button>
+          Initialize Lobby
+        </motion.button>
       </div>
 
-      <div className="space-y-4 mt-8">
-        <h3 className="text-2xl font-bold text-white uppercase tracking-widest border-b border-red-900/50 pb-2">Available Lobbies</h3>
+      <div className="space-y-6 mt-12">
+        <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 px-2">
+          <span className="w-2 h-2 rounded-full bg-red-500" /> Active Research Grants
+        </h3>
+        
         {loading ? (
-          <p className="text-slate-400">Loading...</p>
+          <div className="text-center py-12">
+            <div className="w-8 h-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          </div>
         ) : raids.length === 0 ? (
-          <p className="text-slate-400 italic">No active lobbies. Create one to start!</p>
+          <div className="text-center py-12 bg-slate-50 rounded-[2rem] border border-dashed border-slate-200">
+            <p className="text-slate-400 font-medium italic">No active lobbies. Initialize one to start your research!</p>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {raids.map(raid => (
-              <div key={raid.id} className="bg-slate-900 border border-red-900/50 p-6 rounded-2xl flex justify-between items-center shadow-xl">
-                <div>
-                  <h4 className="text-white font-bold text-lg">{raid.players[0].displayName}'s Raid</h4>
-                  <p className="text-slate-400 text-sm">Players: {raid.players.length}/2</p>
+              <div key={raid.id} className="glass-panel border border-slate-200 p-6 rounded-[2rem] flex justify-between items-center shadow-sm hover:shadow-md transition-all group">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center text-2xl group-hover:bg-red-100 transition-colors">🧬</div>
+                  <div>
+                    <h4 className="text-slate-800 font-black uppercase tracking-tight">{raid.players[0].displayName}'s Study</h4>
+                    <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mt-1">Personnel: {raid.players.length}/2</p>
+                  </div>
                 </div>
                 <button 
                   onClick={() => joinRaid(raid)}
-                  className="bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-6 rounded-lg uppercase tracking-widest transition-colors"
+                  className="bg-slate-900 hover:bg-black text-white font-black py-3 px-8 rounded-2xl uppercase tracking-widest text-xs transition-all shadow-lg shadow-slate-200"
                 >
                   Join
                 </button>

@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ENEMIES } from '../data/content';
 
-export const MenuView = ({ startFight, playerStats }: { startFight: (idx: number) => void; playerStats?: any }) => {
+export const MenuView = ({ startFight, playerStats, startDungeon }: { startFight: (idx: number) => void; playerStats?: any; startDungeon: () => void }) => {
   // Calculate adaptive difficulty multiplier
   const winStreak = playerStats?.winStreak || 0;
   const difficultyMultiplier = 1 + (winStreak * 0.05);
@@ -17,22 +17,28 @@ export const MenuView = ({ startFight, playerStats }: { startFight: (idx: number
       <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4 border-b border-slate-200 pb-4">
         <div>
           <h2 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-slate-500 uppercase tracking-tighter">
-            Select Target
+            Academic Lobby
           </h2>
           <p className="text-slate-500 mt-2 font-mono text-sm font-medium">
-            Choose your next research subject. Difficulty adapts to your academic prowess.
+            Choose a quick research topic or embark on a full-scale expedition.
           </p>
         </div>
         
-        <div className="glass-panel px-4 py-2 rounded-xl flex items-center gap-4 shadow-md">
-          <div className="flex flex-col">
-            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Win Streak</span>
-            <span className="text-orange-500 font-black text-xl leading-none">{winStreak} 🔥</span>
-          </div>
-          <div className="w-px h-8 bg-slate-200" />
-          <div className="flex flex-col">
-            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Threat Level</span>
-            <span className="text-red-500 font-black text-xl leading-none">{(difficultyMultiplier * 100).toFixed(0)}%</span>
+        <div className="flex items-center gap-4">
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={startDungeon}
+            className="bg-indigo-600 hover:bg-indigo-500 text-white font-black px-8 py-3 rounded-2xl uppercase tracking-widest shadow-xl shadow-indigo-100 flex items-center gap-2"
+          >
+            <span>🚀</span> Start Expedition
+          </motion.button>
+
+          <div className="glass-panel px-4 py-2 rounded-xl flex items-center gap-4 shadow-md h-full">
+            <div className="flex flex-col">
+              <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Streak</span>
+              <span className="text-orange-500 font-black text-xl leading-none">{winStreak} 🔥</span>
+            </div>
           </div>
         </div>
       </div>

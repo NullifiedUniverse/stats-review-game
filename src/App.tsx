@@ -19,7 +19,9 @@ import { AbyssView } from './components/AbyssView';
 import { AbyssBattleView } from './components/AbyssBattleView';
 import { RaidView } from './components/RaidView';
 import { RaidBattleView } from './components/RaidBattleView';
-import { ENEMIES, ABILITIES, RECIPES, ITEMS, TALENTS, ACHIEVEMENTS } from './data/content';
+import { DungeonView } from './components/DungeonView';
+import { AcademyView } from './components/AcademyView';
+import { ENEMIES, ABILITIES, RECIPES, ITEMS, TALENTS, ACHIEVEMENTS, WEAPONS, FAMILIARS } from './data/content';
 import { generateQuestion, Question } from './lib/mathGen';
 import { playSound, vibrate } from './lib/audio';
 import { motion, AnimatePresence } from 'motion/react';
@@ -28,7 +30,7 @@ import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection } from 'firebase/firestore';
 
 export default function App() {
-  const [view, setView] = useState<'menu' | 'grimoire' | 'shop' | 'battle' | 'dead' | 'inventory' | 'forge' | 'achievements' | 'talents' | 'settings' | 'abyss' | 'abyss_battle' | 'raid' | 'raid_battle'>('menu'); 
+  const [view, setView] = useState<'menu' | 'grimoire' | 'shop' | 'battle' | 'dead' | 'inventory' | 'forge' | 'achievements' | 'talents' | 'settings' | 'abyss' | 'abyss_battle' | 'raid' | 'raid_battle' | 'academy'>('menu'); 
   const [modal, setModal] = useState<'none' | 'inventory' | 'shop' | 'pause'>('none');
   const [currentRaidId, setCurrentRaidId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -42,18 +44,36 @@ export default function App() {
     skillPoints: 0,
     stance: 'Aggressive' as 'Aggressive' | 'Defensive',
     limitBreak: 0, 
+    equipment: { weapon: null as string | null },
+    familiars: [] as string[],
     abilities: ['heal'],
     inventory: [] as string[],
     materials: {} as Record<string, number>,
     passives: [] as string[],
     talents: [] as string[],
     achievements: [] as string[],
+    dungeon: {
+      active: false,
+      floor: 0,
+      nodes: [] as any[],
+      currentNode: 0
+    },
+    academy: {
+      studyHall: 0,
+      cafeteria: 0,
+      library: 0
+    },
     stats: {
       bossesDefeated: 0,
       perfectParries: 0,
       highestCombo: 0,
       goldEarned: 0,
-      winStreak: 0
+      winStreak: 0,
+      prestigeLevel: 0
+    },
+    lastOnline: Date.now(),
+    settings: {
+      tutorMode: false
     }
   };
 
@@ -128,7 +148,29 @@ export default function App() {
       if (snapshot.exists()) {
         const data = snapshot.data();
         if (data.playerState) {
-          setPlayer(data.playerState);
+          const loadedPlayer = { ...data.playerState };
+          const now = Date.now();
+          const last = loadedPlayer.lastOnline || now;
+          const diffMin = Math.floor((now - last) / (1000 * 60));
+          
+          // Only trigger if away for more than 5 mins
+          if (diffMin >= 5) {
+            const rate = 1 + (loadedPlayer.academy?.studyHall || 0) * 2;
+            const goldEarned = Math.min(1000, diffMin * rate);
+            if (goldEarned > 0) {
+              loadedPlayer.gold += goldEarned;
+              loadedPlayer.lastOnline = now;
+              setPlayer(loadedPlayer);
+              showToast(`Offline Study Complete: Earned ${goldEarned}G!`, 'success');
+              // We don't savePlayerState here to avoid loop, 
+              // but we updated the local state which will be saved on next action
+              // or we can use a ref to only do this once.
+            } else {
+              setPlayer(loadedPlayer);
+            }
+          } else {
+            setPlayer(loadedPlayer);
+          }
         }
       } else {
         // Create initial document
@@ -211,6 +253,39 @@ export default function App() {
     }, 300);
   }, []);
 
+  const generateDungeon = (floor: number) => {
+    const nodeTypes: any[] = ['battle', 'battle', 'treasure', 'battle', 'event', 'boss'];
+    const nodes = nodeTypes.map((type, i) => {
+      if (type === 'battle') return { id: i, type, label: 'Field Research', icon: '📖', description: 'Face a standard research subject. Try not to cry.' };
+      if (type === 'treasure') return { id: i, type, label: 'Data Mine', icon: '💎', description: 'Uncover rare statistical artifacts. Probably just old pencils.' };
+      if (type === 'event') return { id: i, type, label: 'Peer Review', icon: '🎓', description: 'A challenging encounter with elite logic. They will judge you.' };
+      if (type === 'boss') return { id: i, type, label: 'Final Defense', icon: '🏫', description: 'The ultimate academic challenge. Your GPA is on the line.' };
+      return { id: i, type: 'battle', label: 'Research', icon: '📖', description: 'Study hard!' };
+    });
+    return nodes;
+  };
+
+  const startDungeon = () => {
+    const floor = (player.stats?.bossesDefeated || 0) + 1;
+    const nodes = generateDungeon(floor);
+    savePlayerState(p => ({
+      ...p,
+      dungeon: { active: true, floor, nodes, currentNode: 0 }
+    }));
+    setView('menu'); // View logic will handle showing DungeonView if active
+  };
+
+  const startDungeonNode = (node: any) => {
+    if (node.type === 'battle' || node.type === 'event' || node.type === 'boss') {
+      const idx = node.type === 'boss' ? Math.min(ENEMIES.length - 1, player.dungeon.floor % ENEMIES.length) : Math.floor(Math.random() * ENEMIES.length);
+      startFight(idx);
+    } else if (node.type === 'treasure') {
+      const reward = 100 + (player.dungeon.floor * 20);
+      savePlayerState(p => ({ ...p, gold: p.gold + reward, dungeon: { ...p.dungeon, currentNode: p.dungeon.currentNode + 1 } }));
+      showToast(`Found ${reward}G in the Data Mine!`, 'success');
+    }
+  };
+
   const startFight = (idx: number) => {
     const winStreak = player.stats?.winStreak || 0;
     const difficultyMultiplier = 1 + (winStreak * 0.05);
@@ -286,6 +361,12 @@ export default function App() {
       if (item.type === 'ability' && !n.abilities.includes(item.id)) {
         n.abilities = [...n.abilities, item.id];
       }
+      if (item.type === 'weapon') {
+        n.inventory = [...n.inventory, item.id];
+      }
+      if (item.type === 'familiar' && !n.familiars.includes(item.id)) {
+        n.familiars = [...n.familiars, item.id];
+      }
       return n;
     });
     playSound('buy');
@@ -311,6 +392,12 @@ export default function App() {
     
     playSound('heal');
     showToast(`Used ${itemDef.name}!`, 'success');
+  };
+
+  const equipWeapon = (weaponId: string) => {
+    savePlayerState(p => ({ ...p, equipment: { ...p.equipment, weapon: weaponId } }));
+    playSound('buy');
+    showToast("Weapon equipped!", "success");
   };
 
   const craftItem = (recipeId: string) => {
@@ -355,6 +442,31 @@ export default function App() {
     showToast(`Unlocked ${talent.name}!`, 'success');
   };
 
+  const upgradeRoom = (roomId: string) => {
+    const currentLevel = player.academy?.[roomId] || 0;
+    const roomDefs = [
+      { id: 'studyHall', levels: [{ cost: 200 }, { cost: 500 }, { cost: 1200 }] },
+      { id: 'cafeteria', levels: [{ cost: 150 }, { cost: 400 }, { cost: 1000 }] },
+      { id: 'library', levels: [{ cost: 300 }, { cost: 800 }, { cost: 2000 }] }
+    ];
+    const roomDef = roomDefs.find(r => r.id === roomId);
+
+    if (!roomDef) return;
+    const nextLevel = roomDef.levels[currentLevel];
+    if (!nextLevel || player.gold < nextLevel.cost) {
+      playSound('error');
+      return showToast("Insufficient funds or max rank.", "error");
+    }
+
+    savePlayerState(p => ({
+      ...p,
+      gold: p.gold - nextLevel.cost,
+      academy: { ...p.academy, [roomId]: currentLevel + 1 }
+    }));
+    playSound('buy');
+    showToast(`${roomId} upgraded!`, "success");
+  };
+
   const handleStrike = (opt: any, idx: number, timeTaken: number) => {
     if (removedOpts.includes(idx) || !currentQ) return;
 
@@ -362,6 +474,15 @@ export default function App() {
       const isParry = timeTaken <= 2.0;
       let multiplier = 1 + (combo * 0.1);
       
+      // Elemental Weakness
+      const bossDef = ENEMIES[bossIdx];
+      const isSuperEffective = currentQ.element === (bossDef as any).weakness;
+      if (isSuperEffective) {
+        multiplier *= 1.5;
+        showToast("SUPER EFFECTIVE! 💥", "success");
+        doEffect("bg-cyan-400/20", true);
+      }
+
       // Stance Modifier
       if (player.stance === 'Defensive') {
         multiplier *= 0.5; // Half damage
@@ -373,8 +494,28 @@ export default function App() {
         multiplier *= 2.5; // Massive damage
       }
 
+      // Weapon Bonus
       let baseDmg = opt.dmg || 50;
-      if (player.passives.includes('passive_crit')) baseDmg += 10;
+      let critChance = 0;
+      if (player.passives.includes('passive_crit')) critChance += 5;
+      if (player.talents.includes('crit_1')) critChance += 5;
+
+      if (player.equipment.weapon) {
+        const weapon = WEAPONS.find(w => w.id === player.equipment.weapon);
+        if (weapon?.bonus.target === 'baseDmg') {
+          baseDmg += weapon.bonus.value;
+        }
+        if (weapon?.bonus.target === 'critChance') {
+          critChance += weapon.bonus.value;
+        }
+      }
+
+      const isCrit = Math.random() * 100 <= critChance;
+      if (isCrit) {
+        multiplier *= 2;
+        showToast("CRITICAL HIT! 🎯", "success");
+      }
+      
       if (player.talents.includes('dmg_1')) baseDmg += 5;
       
       const finalDmg = Math.floor(baseDmg * multiplier * (isParry ? 1.5 : 1));
@@ -477,7 +618,14 @@ export default function App() {
       
       const winStreak = player.stats?.winStreak || 0;
       const difficultyMultiplier = 1 + (winStreak * 0.05);
-      const dmg = Math.floor((30 + (bossIdx * 5)) * difficultyMultiplier);
+      const isPhaseTwo = enemyHp <= Math.floor(ENEMIES[bossIdx].hp * difficultyMultiplier) / 2;
+      
+      let dmg = Math.floor((30 + (bossIdx * 5)) * difficultyMultiplier);
+      if (isPhaseTwo) {
+        dmg = Math.floor(dmg * 1.5);
+        showToast("BOSS ENRAGED! 💢", "error");
+      }
+
       savePlayerState(p => ({ ...p, hp: Math.max(0, p.hp - dmg) }));
       setLastExplanation(currentQ.explanation);
       showToast(`Miss! Took ${dmg} DMG.`, "error");
@@ -594,7 +742,7 @@ export default function App() {
         {/* NAVIGATION - Orbital Menu */}
         {view !== 'battle' && view !== 'dead' && view !== 'abyss_battle' && view !== 'raid_battle' && (
           <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 glass-panel-dark rounded-full px-6 py-3 flex gap-2 shadow-2xl z-50 overflow-x-auto max-w-[90vw] scrollbar-hide border border-slate-700/50">
-            {['menu', 'abyss', 'raid', 'grimoire', 'shop', 'inventory', 'forge', 'achievements', 'talents', 'settings'].map((tab) => (
+            {['menu', 'academy', 'abyss', 'raid', 'grimoire', 'shop', 'inventory', 'forge', 'achievements', 'talents', 'settings'].map((tab) => (
               <button 
                 key={tab}
                 onClick={() => setView(tab as any)} 
@@ -604,7 +752,7 @@ export default function App() {
                 {view === tab && (
                   <motion.div layoutId="nav-pill" className="absolute inset-0 bg-indigo-500 rounded-full -z-10 shadow-[0_0_15px_rgba(99,102,241,0.5)]" />
                 )}
-                <span className="relative z-10">{tab === 'menu' ? 'Hunts' : tab}</span>
+                <span className="relative z-10">{tab === 'menu' ? 'Hunts' : tab === 'academy' ? 'Campus' : tab}</span>
               </button>
             ))}
           </nav>
@@ -613,14 +761,19 @@ export default function App() {
         {/* MAIN CONTENT */}
         <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-gradient-to-br from-slate-100 via-white to-slate-200 relative">
           <AnimatePresence mode="wait">
-            {view === 'menu' && <MenuView startFight={startFight} playerStats={player.stats} />}
-            {view === 'grimoire' && <GrimoireView key="grimoire" />}
+            {view === 'menu' && (
+              player.dungeon?.active 
+                ? <DungeonView player={player} startNode={startDungeonNode} />
+                : <MenuView startFight={startFight} playerStats={player.stats} startDungeon={startDungeon} />
+            )}
+            {view === 'grimoire' && <GrimoireView />}
             {view === 'shop' && <ShopView player={player} buyItem={buyItem} />}
-            {view === 'inventory' && <InventoryView key="inventory" player={player} useItem={useItem} />}
-            {view === 'forge' && <ForgeView key="forge" player={player} craftItem={craftItem} />}
-            {view === 'achievements' && <AchievementsView key="achievements" player={player} />}
-            {view === 'talents' && <TalentTreeView key="talents" player={player} unlockTalent={unlockTalent} />}
-            {view === 'settings' && <SettingsView key="settings" player={player} setPlayer={savePlayerState} userId={userId} login={login} logout={logout} />}
+            {view === 'inventory' && <InventoryView player={player} useItem={useItem} equipWeapon={equipWeapon} />}
+            {view === 'forge' && <ForgeView player={player} craftItem={craftItem} />}
+            {view === 'academy' && <AcademyView player={player} upgradeRoom={upgradeRoom} />}
+            {view === 'achievements' && <AchievementsView player={player} />}
+            {view === 'talents' && <TalentTreeView player={player} unlockTalent={unlockTalent} />}
+            {view === 'settings' && <SettingsView player={player} setPlayer={savePlayerState} userId={userId} login={login} logout={logout} />}
             {view === 'abyss' && <AbyssView startAbyss={() => setView('abyss_battle')} />}
             {view === 'abyss_battle' && (
               <motion.div key="abyss_battle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full">
@@ -651,7 +804,6 @@ export default function App() {
             )}
             {view === 'raid' && (
               <RaidView 
-                key="raid" 
                 userId={userId} 
                 startRaid={(id) => {
                   setCurrentRaidId(id);
@@ -723,7 +875,7 @@ export default function App() {
                     ❌
                   </button>
                   
-                  {modal === 'inventory' && <InventoryView player={player} useItem={useItem} />}
+                  {modal === 'inventory' && <InventoryView player={player} useItem={useItem} equipWeapon={equipWeapon} />}
                   {modal === 'shop' && <ShopView player={player} buyItem={buyItem} />}
                   {modal === 'pause' && (
                     <div className="text-center space-y-6 py-12">

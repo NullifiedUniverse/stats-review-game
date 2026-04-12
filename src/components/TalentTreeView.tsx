@@ -2,72 +2,94 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { TALENTS } from '../data/content';
 
-export const TalentTreeView = ({ player, unlockTalent, key }: { player: any, unlockTalent: (id: string) => void, key?: string }) => {
+export const TalentTreeView = ({ player, unlockTalent }: { player: any, unlockTalent: (id: string) => void }) => {
+  const offensive = TALENTS.filter(t => ['dmg_1', 'crit_1'].includes(t.id));
+  const defensive = TALENTS.filter(t => ['hp_1', 'mp_1'].includes(t.id));
+  const utility = TALENTS.filter(t => ['gold_1'].includes(t.id));
+
+  const TalentCard = ({ talent }: { talent: any, key?: any }) => {
+    const isUnlocked = player.talents?.includes(talent.id);
+    const canAfford = (player.skillPoints || 0) >= talent.cost;
+    
+    return (
+      <motion.div 
+        variants={{ hidden: { opacity: 0, scale: 0.95 }, visible: { opacity: 1, scale: 1 } }}
+        className={`relative glass-panel rounded-3xl p-6 flex flex-col items-center text-center transition-all border
+          ${isUnlocked ? 'border-indigo-400 bg-indigo-50/30 shadow-lg' : 'border-slate-200'}`}
+      >
+        <div className={`text-4xl mb-4 w-16 h-16 flex items-center justify-center rounded-2xl border transition-all
+          ${isUnlocked ? 'bg-indigo-100 border-indigo-300 text-indigo-600' : 'bg-slate-50 border-slate-100 text-slate-400'}`}>
+          {talent.icon}
+        </div>
+        <h3 className="font-black text-slate-800 uppercase tracking-tight mb-1">{talent.name}</h3>
+        <p className="text-slate-500 text-xs font-medium mb-6 flex-1 leading-relaxed">{talent.desc}</p>
+        
+        {isUnlocked ? (
+          <div className="w-full py-2 bg-emerald-100 text-emerald-700 font-black rounded-xl uppercase tracking-widest text-[10px] border border-emerald-200 shadow-sm">
+            Mastered
+          </div>
+        ) : (
+          <motion.button
+            whileHover={canAfford ? { scale: 1.05 } : {}}
+            whileTap={canAfford ? { scale: 0.95 } : {}}
+            onClick={() => unlockTalent(talent.id)}
+            disabled={!canAfford}
+            className={`w-full py-2 font-black rounded-xl uppercase tracking-widest text-[10px] transition-all shadow-sm
+              ${canAfford 
+                ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-200' 
+                : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'}`}
+          >
+            Study ({talent.cost} KP)
+          </motion.button>
+        )}
+      </motion.div>
+    );
+  };
+
   return (
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="max-w-4xl mx-auto space-y-8 pb-8"
+      className="max-w-6xl mx-auto space-y-12 pb-32"
     >
-      <div className="text-center">
-        <h2 className="text-3xl font-black text-white uppercase tracking-widest mb-2">Talent Tree</h2>
-        <p className="text-slate-400 text-sm">Spend Knowledge Points (KP) to permanently enhance your stats.</p>
-        <div className="mt-4 inline-block bg-indigo-900/50 border border-indigo-500/50 px-6 py-2 rounded-full shadow-[0_0_15px_rgba(99,102,241,0.3)]">
-          <span className="text-indigo-300 font-bold tracking-widest uppercase">Available KP: <span className="text-white text-xl ml-2">{player.skillPoints || 0}</span></span>
+      <div className="text-center space-y-4">
+        <h2 className="text-4xl font-black text-slate-800 uppercase tracking-widest mb-2">Research Tree</h2>
+        <p className="text-slate-500 font-medium">Invest Knowledge Points (KP) to elevate your academic status.</p>
+        <div className="inline-flex items-center gap-3 bg-indigo-50 border border-indigo-100 px-6 py-2 rounded-full shadow-sm">
+          <span className="text-indigo-600 font-black tracking-widest uppercase text-sm">Available KP:</span>
+          <span className="text-indigo-700 text-2xl font-black font-mono">{player.skillPoints || 0}</span>
         </div>
       </div>
 
-      <motion.div 
-        initial="hidden"
-        animate="visible"
-        variants={{
-          hidden: { opacity: 0 },
-          visible: {
-            opacity: 1,
-            transition: { staggerChildren: 0.1 }
-          }
-        }}
-        className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
-      >
-        {TALENTS.map(talent => {
-          const isUnlocked = player.talents?.includes(talent.id);
-          const canAfford = (player.skillPoints || 0) >= talent.cost;
-          
-          return (
-            <motion.div 
-              variants={{
-                hidden: { opacity: 0, scale: 0.9 },
-                visible: { opacity: 1, scale: 1 }
-              }}
-              key={talent.id} 
-              className={`relative bg-slate-900 border rounded-2xl p-6 flex flex-col items-center text-center transition-all ${isUnlocked ? 'border-indigo-500 shadow-[0_0_20px_rgba(99,102,241,0.3)]' : 'border-slate-800'}`}
-            >
-              <div className={`text-5xl mb-4 p-4 rounded-full border ${isUnlocked ? 'bg-indigo-900/50 border-indigo-500' : 'bg-slate-950 border-slate-800'}`}>
-                {talent.icon}
-              </div>
-              <h3 className="font-black text-lg text-white uppercase tracking-tight mb-1">{talent.name}</h3>
-              <p className="text-slate-400 text-sm mb-4 flex-1">{talent.desc}</p>
-              
-              {isUnlocked ? (
-                <div className="w-full py-2 bg-indigo-950 text-indigo-400 font-bold rounded-lg border border-indigo-900 uppercase tracking-widest text-sm">
-                  Acquired
-                </div>
-              ) : (
-                <motion.button
-                  whileHover={canAfford ? { scale: 1.05 } : {}}
-                  whileTap={canAfford ? { scale: 0.95 } : {}}
-                  onClick={() => unlockTalent(talent.id)}
-                  disabled={!canAfford}
-                  className={`w-full py-2 font-bold rounded-lg uppercase tracking-widest text-sm transition-colors ${canAfford ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
-                >
-                  Unlock ({talent.cost} KP)
-                </motion.button>
-              )}
-            </motion.div>
-          );
-        })}
-      </motion.div>
+      <div className="grid lg:grid-cols-3 gap-12">
+        <section className="space-y-6">
+          <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 px-2">
+            <span className="w-2 h-2 rounded-full bg-red-400" /> Offensive
+          </h3>
+          <div className="grid gap-4">
+            {offensive.map(t => <TalentCard key={t.id} talent={t} />)}
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 px-2">
+            <span className="w-2 h-2 rounded-full bg-blue-400" /> Defensive
+          </h3>
+          <div className="grid gap-4">
+            {defensive.map(t => <TalentCard key={t.id} talent={t} />)}
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2 px-2">
+            <span className="w-2 h-2 rounded-full bg-yellow-400" /> Utility
+          </h3>
+          <div className="grid gap-4">
+            {utility.map(t => <TalentCard key={t.id} talent={t} />)}
+          </div>
+        </section>
+      </div>
     </motion.div>
   );
 };

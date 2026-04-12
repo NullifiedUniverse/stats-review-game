@@ -52,6 +52,11 @@ body {
   transform: rotateY(180deg);
 }
 
+@keyframes slide {
+  from { background-position: 0 0; }
+  to { background-position: 0 100%; }
+}
+
 /* Custom Scrollbar - Soft */
 ::-webkit-scrollbar {
   width: 6px;
