@@ -40,6 +40,8 @@ export default function App() {
     mp: 50, maxMp: 50, 
     gold: 0, 
     skillPoints: 0,
+    stance: 'Aggressive' as 'Aggressive' | 'Defensive',
+    limitBreak: 0, 
     abilities: ['heal'],
     inventory: [] as string[],
     materials: {} as Record<string, number>,
@@ -358,14 +360,27 @@ export default function App() {
 
     if (opt.right) {
       const isParry = timeTaken <= 2.0;
-      const multiplier = 1 + (combo * 0.1);
+      let multiplier = 1 + (combo * 0.1);
       
-      // Apply passives and talents
+      // Stance Modifier
+      if (player.stance === 'Defensive') {
+        multiplier *= 0.5; // Half damage
+      }
+      
+      // Limit Break Check
+      const isLimitBreak = player.limitBreak >= 100;
+      if (isLimitBreak) {
+        multiplier *= 2.5; // Massive damage
+      }
+
       let baseDmg = opt.dmg || 50;
       if (player.passives.includes('passive_crit')) baseDmg += 10;
       if (player.talents.includes('dmg_1')) baseDmg += 5;
       
       const finalDmg = Math.floor(baseDmg * multiplier * (isParry ? 1.5 : 1));
+
+      // Build or Reset Limit Break
+      savePlayerState(p => ({ ...p, limitBreak: isLimitBreak ? 0 : Math.min(100, p.limitBreak + 25) }));
 
       setEnemyHp(p => Math.max(0, p - finalDmg));
       setCombo(c => {
@@ -519,61 +534,59 @@ export default function App() {
         
         {/* HUD */}
         {view !== 'battle' && view !== 'abyss_battle' && view !== 'raid_battle' && (
-          <header className="absolute top-4 left-4 right-4 z-50 flex flex-col md:flex-row justify-between items-center pointer-events-none gap-4">
+          <header className="relative z-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 p-4 md:p-6 shrink-0">
             <motion.div 
-              initial={{ y: -50, opacity: 0 }}
+              initial={{ y: -20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              className="glass-panel p-3 md:p-4 rounded-2xl shadow-xl pointer-events-auto w-full md:w-auto text-center md:text-left"
+              className="glass-panel p-3 md:p-4 rounded-2xl shadow-md w-full md:w-auto text-center md:text-left"
             >
-              <h1 className="text-xl md:text-3xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-violet-500 uppercase tracking-tighter drop-shadow-[0_0_10px_rgba(99,102,241,0.3)]">
-                Stat Slayer <span className="text-[10px] md:text-xs text-slate-400 not-italic tracking-normal align-top">v3.0</span>
+              <h1 className="text-2xl md:text-3xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600 uppercase tracking-tighter drop-shadow-sm">
+                Stat Slayer <span className="text-[10px] md:text-xs text-slate-500 not-italic tracking-normal align-top">v3.1</span>
               </h1>
             </motion.div>
             
             <motion.div 
-              initial={{ y: -50, opacity: 0 }}
+              initial={{ y: -20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              className="flex flex-col gap-2 pointer-events-auto w-full md:w-auto"
+              className="glass-panel px-4 py-3 rounded-2xl shadow-md flex flex-wrap justify-center md:justify-end items-center gap-4 w-full md:w-auto"
             >
-              <div className="glass-panel px-4 py-3 rounded-2xl shadow-xl flex flex-wrap justify-center md:justify-end items-center gap-4 md:gap-6">
-                <div className="flex flex-col gap-1 w-24 md:w-32">
-                  <div className="flex justify-between text-[10px] font-black text-emerald-600 uppercase tracking-widest">
-                    <span>HP</span>
-                    <span>{player.hp}/{player.maxHp}</span>
-                  </div>
-                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden border border-slate-100">
-                    <motion.div 
-                      className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.3)]" 
-                      initial={{ width: '100%' }}
-                      animate={{ width: `${(player.hp/player.maxHp)*100}%` }}
-                      transition={{ type: 'spring', bounce: 0.2 }}
-                    />
-                  </div>
+              <div className="flex flex-col gap-1 w-24 md:w-32">
+                <div className="flex justify-between text-[10px] font-black text-emerald-700 uppercase tracking-widest">
+                  <span>HP</span>
+                  <span>{player.hp}/{player.maxHp}</span>
                 </div>
-                <div className="flex flex-col gap-1 w-24 md:w-32">
-                  <div className="flex justify-between text-[10px] font-black text-indigo-600 uppercase tracking-widest">
-                    <span>MP</span>
-                    <span>{player.mp}/{player.maxMp}</span>
-                  </div>
-                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden border border-slate-100">
-                    <motion.div 
-                      className="h-full bg-gradient-to-r from-indigo-600 to-indigo-400 shadow-[0_0_10px_rgba(99,102,241,0.3)]" 
-                      initial={{ width: '100%' }}
-                      animate={{ width: `${(player.mp/player.maxMp)*100}%` }}
-                      transition={{ type: 'spring', bounce: 0.2 }}
-                    />
-                  </div>
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+                  <motion.div 
+                    className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400" 
+                    initial={{ width: '100%' }}
+                    animate={{ width: `${(player.hp/player.maxHp)*100}%` }}
+                    transition={{ type: 'spring', bounce: 0.2 }}
+                  />
                 </div>
-                <motion.div 
-                  key={player.gold}
-                  initial={{ scale: 1.2, color: '#facc15' }}
-                  animate={{ scale: 1, color: '#ca8a04' }}
-                  className="bg-yellow-500/10 px-4 py-2 rounded-xl border border-yellow-500/30 text-yellow-600 font-black flex items-center gap-2"
-                >
-                  <span className="drop-shadow-[0_0_5px_rgba(234,179,8,0.5)]">💰</span>
-                  <span>{player.gold}</span>
-                </motion.div>
               </div>
+              <div className="flex flex-col gap-1 w-24 md:w-32">
+                <div className="flex justify-between text-[10px] font-black text-indigo-700 uppercase tracking-widest">
+                  <span>MP</span>
+                  <span>{player.mp}/{player.maxMp}</span>
+                </div>
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+                  <motion.div 
+                    className="h-full bg-gradient-to-r from-indigo-500 to-indigo-400" 
+                    initial={{ width: '100%' }}
+                    animate={{ width: `${(player.mp/player.maxMp)*100}%` }}
+                    transition={{ type: 'spring', bounce: 0.2 }}
+                  />
+                </div>
+              </div>
+              <motion.div 
+                key={player.gold}
+                initial={{ scale: 1.2, color: '#ca8a04' }}
+                animate={{ scale: 1, color: '#a16207' }}
+                className="bg-yellow-100 px-3 py-1.5 rounded-xl border border-yellow-300 text-yellow-700 font-black flex items-center gap-1.5"
+              >
+                <span>💰</span>
+                <span>{player.gold}</span>
+              </motion.div>
             </motion.div>
           </header>
         )}
@@ -598,7 +611,7 @@ export default function App() {
         )}
 
         {/* MAIN CONTENT */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 pt-24 bg-gradient-to-br from-slate-100 via-white to-slate-200 relative">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-gradient-to-br from-slate-100 via-white to-slate-200 relative">
           <AnimatePresence mode="wait">
             {view === 'menu' && <MenuView startFight={startFight} playerStats={player.stats} />}
             {view === 'grimoire' && <GrimoireView key="grimoire" />}
@@ -667,6 +680,7 @@ export default function App() {
                   enemyHp={enemyHp}
                   maxEnemyHp={Math.floor(ENEMIES[bossIdx].hp * (1 + ((player.stats?.winStreak || 0) * 0.05)))}
                   player={player}
+                  setPlayer={savePlayerState}
                   question={currentQ}
                   castAbility={castAbility}
                   handleStrike={handleStrike}
