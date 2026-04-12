@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores the user's game state and profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User's unique ID" },
+        "displayName": { "type": "string", "description": "User's display name" },
+        "email": { "type": "string", "description": "User's email address" },
+        "playerState": {
+          "type": "object",
+          "description": "The user's current game state",
+          "properties": {
+            "hp": { "type": "number" },
+            "maxHp": { "type": "number" },
+            "mp": { "type": "number" },
+            "maxMp": { "type": "number" },
+            "gold": { "type": "number" },
+            "skillPoints": { "type": "number" },
+            "abilities": { "type": "array", "items": { "type": "string" } },
+            "inventory": { "type": "array", "items": { "type": "string" } },
+            "materials": { "type": "object" },
+            "passives": { "type": "array", "items": { "type": "string" } },
+            "talents": { "type": "array", "items": { "type": "string" } },
+            "achievements": { "type": "array", "items": { "type": "string" } },
+            "stats": {
+              "type": "object",
+              "properties": {
+                "bossesDefeated": { "type": "number" },
+                "perfectParries": { "type": "number" },
+                "highestCombo": { "type": "number" },
+                "goldEarned": { "type": "number" }
+              }
+            }
+          }
+        },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["uid", "playerState", "updatedAt"]
+    },
+    "Raid": {
+      "title": "Raid Session",
+      "description": "Stores the state of a co-op raid session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "status": { "type": "string", "enum": ["waiting", "active", "completed", "failed"] },
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": { "type": "string" },
+              "displayName": { "type": "string" },
+              "hp": { "type": "number" },
+              "maxHp": { "type": "number" }
+            }
+          }
+        },
+        "bossHp": { "type": "number" },
+        "maxBossHp": { "type": "number" },
+        "combo": { "type": "number" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "required": ["id", "status", "players", "bossHp", "maxBossHp", "combo", "createdAt", "updatedAt"]
+    },
+    "AbyssRun": {
+      "title": "Abyss Run",
+      "description": "Stores high scores for the Endless Abyss mode.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "depth": { "type": "number" },
+        "createdAt": { "type": "timestamp" }
+      },
+      "required": ["uid", "displayName", "depth", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and game saves."
+    },
+    "/raids/{raidId}": {
+      "schema": { "$ref": "#/entities/Raid" },
+      "description": "Active and past raid sessions."
+    },
+    "/abyss_runs/{runId}": {
+      "schema": { "$ref": "#/entities/AbyssRun" },
+      "description": "High scores for Endless Abyss."
+    }
+  }
+}

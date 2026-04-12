@@ -1,0 +1,133 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required) - User's unique ID
+    //   - displayName: string (optional) - User's display name
+    //   - email: string (optional) - User's email address
+    //   - playerState: map (required) - The user's current game state
+    //   - updatedAt: timestamp (required) - Last update time
+    //
+    // Collection: raids
+    // Document ID: {raidId}
+    // Fields:
+    //   - id: string (required)
+    //   - status: string (required)
+    //   - players: list (required)
+    //   - bossHp: number (required)
+    //   - maxBossHp: number (required)
+    //   - combo: number (required)
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: abyss_runs
+    // Document ID: {runId}
+    // Fields:
+    //   - uid: string (required)
+    //   - displayName: string (required)
+    //   - depth: number (required)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+    
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    function isValidPlayerState(state) {
+      return state is map &&
+             state.keys().hasAll(['hp', 'maxHp', 'mp', 'maxMp', 'gold', 'skillPoints', 'abilities', 'inventory', 'materials', 'passives', 'talents', 'achievements', 'stats']) &&
+             state.hp is number && state.maxHp is number &&
+             state.mp is number && state.maxMp is number &&
+             state.gold is number && state.skillPoints is number &&
+             state.abilities is list && state.inventory is list &&
+             state.materials is map && state.passives is list &&
+             state.talents is list && state.achievements is list &&
+             state.stats is map;
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'playerState', 'updatedAt']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100)) &&
+             (!('email' in data) || (data.email is string && data.email.size() < 150)) &&
+             isValidPlayerState(data.playerState) &&
+             data.updatedAt is timestamp;
+    }
+
+    function isPlayerInRaid(raidData) {
+      return isAuthenticated() && raidData.players is list && raidData.players.size() > 0 && 
+             (raidData.players[0].uid == request.auth.uid || (raidData.players.size() > 1 && raidData.players[1].uid == request.auth.uid));
+    }
+
+    function isValidRaid(data) {
+      return hasRequiredFields(['id', 'status', 'players', 'bossHp', 'maxBossHp', 'combo', 'createdAt', 'updatedAt']) &&
+             data.id is string &&
+             data.status in ['waiting', 'active', 'completed', 'failed'] &&
+             data.players is list && data.players.size() <= 2 &&
+             data.bossHp is number && data.maxBossHp is number &&
+             data.combo is number &&
+             data.createdAt is timestamp && data.updatedAt is timestamp;
+    }
+
+    function isValidAbyssRun(data) {
+      return hasRequiredFields(['uid', 'displayName', 'depth', 'createdAt']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.displayName is string && data.displayName.size() < 100 &&
+             data.depth is number && data.depth > 0 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && uidUnchanged();
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && uidNotModified();
+      allow delete: if false;
+    }
+
+    match /raids/{raidId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidRaid(request.resource.data);
+      allow update: if isAuthenticated() && isValidRaid(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /abyss_runs/{runId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidAbyssRun(request.resource.data) && uidUnchanged();
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
